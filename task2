@@ -1,0 +1,47 @@
+pipeline {
+  agent any
+  options { skipDefaultCheckout(); disableConcurrentBuilds() }
+  environment {
+    REPO_URL = 'https://github.com/harris0102/django-todo-cicd.git'
+    BRANCH   = "${env.BRANCH_NAME ?: 'develop'}"
+  }
+  stages {
+    stage('Code Checkout') {                                   // Task 1
+      steps {
+        git branch: env.BRANCH, url: env.REPO_URL
+        sh '''
+          echo "Repository name : $(basename -s .git "$(git config --get remote.origin.url)")"
+          echo "Remote URL      : $(git config --get remote.origin.url)"
+          echo "Current branch  : $(git rev-parse --abbrev-ref HEAD)"
+          echo "Workspace contents:"; ls -la
+        '''
+      }
+    }
+    stage('Build') {
+      agent { docker { image 'python:3.9-slim'; reuseNode true } }
+      steps {
+        sh 'pip install --no-cache-dir django==3.2'
+        sh 'python3 manage.py check'
+        echo 'Django check passed. Proceeding to next stage...'
+      }
+    }
+    stage('Deploy') {
+      steps {
+        sh 'docker build -t todo .'
+        sh 'docker run -d -p 8100:8000 --name todo_container todo'
+      }
+      post {
+        always {
+          sleep 120
+          sh 'docker stop todo_container'
+          sh 'docker rm todo_container'
+        }
+      }
+    }
+  }
+  post {                                                       // Task 2
+    success { echo 'Pipeline executed successfully' }
+    failure { echo 'Pipeline execution failed' }
+    always  { echo 'Pipeline execution completed' }
+  }
+}
