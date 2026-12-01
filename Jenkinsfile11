@@ -29,7 +29,7 @@ pipeline {
     stage('Deploy') {
       when { expression { env.CURRENT_BRANCH == 'develop' } }   // Task 5
       steps {
-        sh 'docker biuld -t todo .'
+        sh 'docker build -t todo .'
         sh 'docker rm -f todo_container1 todo_container2 || true'   // Task 3
         sh 'docker run -d -p 8000:8000 --name todo_container1 todo'
         sh 'docker run -d -p 8001:8000 --name todo_container2 todo'
